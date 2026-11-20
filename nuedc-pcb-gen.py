@@ -98,6 +98,9 @@ LCSC_PARTS = {
 
 def calc_buck(vin, vout, iout, fsw):
     """Buck 降压电路参数计算"""
+    # vout >= vin 时 (vin-vout) 为负，会算出负电感（CLI 有校验，内部调用则没有）
+    if vout >= vin:
+        raise ValueError(f"Buck 需要 vout < vin（当前 {vin}V -> {vout}V）")
     d = vout / vin  # 占空比
     l_min = (vin - vout) * d / (fsw * iout * RIPPLE_RATIO)
     l = l_min * L_MARGIN
@@ -113,6 +116,10 @@ def calc_buck(vin, vout, iout, fsw):
 
 def calc_boost(vin, vout, iout, fsw):
     """Boost 升压电路参数计算"""
+    # vout <= vin 时占空比 1-vin/vout 为负，会算出负电感/负电容（CLI 有校验，
+    # 但被 nuedc-pcb-svg.py 等内部调用时没有），这里显式拒绝而不是产出负数
+    if vout <= vin:
+        raise ValueError(f"Boost 需要 vout > vin（当前 {vin}V -> {vout}V）")
     d = 1 - vin / vout
     l_min = vin * d / (fsw * iout * RIPPLE_RATIO)
     l = l_min * L_MARGIN

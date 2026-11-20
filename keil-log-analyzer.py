@@ -31,6 +31,7 @@ keil-log-analyzer.py — Keil UV4 编译日志自动化解析工具
 """
 
 import sys
+import os
 import re
 import json
 import time
@@ -403,14 +404,27 @@ def diff_logs(old_path, new_path):
 
 def watch_log(path):
     """实时监控编译日志文件变化"""
-    print(f"[*] Watching: {path}")
-    print("[*] Press Ctrl+C to stop")
+    # 父目录不存在时文件永远不会出现，原实现会静默死循环（看起来像卡死）
+    parent = os.path.dirname(os.path.abspath(path))
+    if not os.path.isdir(parent):
+        print(f"[!] 父目录不存在: {parent}\n    请检查路径，或先创建目录后重试")
+        sys.exit(1)
+
+    # watch 是长期运行模式，必须 flush，否则管道/重定向下看不到任何实时输出
+    print(f"[*] Watching: {path}", flush=True)
+    if not os.path.exists(path):
+        print("[*] 文件尚不存在，等待创建...", flush=True)
+    print("[*] Press Ctrl+C to stop", flush=True)
     log = BuildLog()
     last_size = 0
     try:
         while True:
             try:
                 with open(path, 'r', encoding='utf-8', errors='replace') as f:
+                    # 重新编译会 truncate 日志；文件变小说明是新一轮，需从头读
+                    if os.fstat(f.fileno()).st_size < last_size:
+                        print("[*] 检测到日志被重写，从头开始读取", flush=True)
+                        last_size, log = 0, BuildLog()
                     f.seek(last_size)
                     new_lines = f.readlines()
                     last_size = f.tell()
@@ -419,7 +433,7 @@ def watch_log(path):
                     log.parse_line(line)
                     # Print real-time errors
                     if 'error:' in line.lower():
-                        print(f"  [{datetime.now().strftime('%H:%M:%S')}] {line.rstrip()}")
+                        print(f"  [{datetime.now():%H:%M:%S}] {line.rstrip()}", flush=True)
                 
                 time.sleep(0.5)
             except FileNotFoundError:

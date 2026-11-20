@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Keil MDK v5.43a 下载与安装自动化脚本 (Windows)
 .DESCRIPTION
@@ -15,13 +15,17 @@
         无许可证将以 Lite/Evaluation 模式运行（代码限制 32KB）。
 #>
 
-$KeilVersion = "5.43a"
-$InstallerExe = "MDK$($KeilVersion.Replace('.',''))" + "a.exe"
-
+# param 必须位于脚本第一条可执行语句（注释块之后），否则会被当成 cmdlet 调用而报错、开关全部失效
 param(
     [switch]$Auto,
     [switch]$InstallOnly
 )
+
+$KeilVersion = "5.43a"
+# 安装包命名：版本号去小数点、去补丁字母后缀，再拼 "a.exe"（5.43a → MDK543a.exe）
+# 原实现 Replace('.','') 后直接追加 "a.exe"，对已带字母后缀的版本会拼出 MDK543aa.exe
+$KeilVerDigits = [regex]::Replace($KeilVersion, '[^0-9]', '')
+$InstallerExe = "MDK$($KeilVerDigits)a.exe"
 
 $ErrorActionPreference = "Stop"
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path

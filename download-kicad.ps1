@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     KiCad 10.0.3 下载与安装脚本 (Windows)
 .DESCRIPTION
@@ -18,20 +18,29 @@ Write-Host "╚═════════════════════�
 Write-Host ""
 
 # Step 1: Download
-if (-not (Test-Path $OutputPath)) {
+# 0 字节文件（上次下载中断残留）视为"未下载"，否则会跳过下载并去跑空安装包
+$InstallerReady = (Test-Path $OutputPath) -and ((Get-Item $OutputPath).Length -gt 0)
+if (-not $InstallerReady) {
     Write-Host "[1/3] 正在下载 KiCad $KiCadVersion ($([math]::Round(921/1,0)) MB)..." -ForegroundColor Yellow
     Write-Host "      $DownloadUrl" -ForegroundColor Gray
     
     try {
         $web = New-Object System.Net.WebClient
-        $web.DownloadProgressChanged = {
-            $pct = $_.ProgressPercentage
+        # DownloadProgressChanged 是事件不是属性，直接赋值会抛错并使下载永远失败
+        $web.add_DownloadProgressChanged({
+            param($sender, $e)
+            $pct = $e.ProgressPercentage
             $bar = "#" * [math]::Floor($pct / 5) + "." * (20 - [math]::Floor($pct / 5))
             Write-Progress -Activity "下载 KiCad..." -PercentComplete $pct -Status "$pct% $bar"
-        }
+        })
         $web.DownloadFileAsync($DownloadUrl, $OutputPath)
         while ($web.IsBusy) { Start-Sleep -Seconds 1 }
         Write-Progress -Activity "下载 KiCad..." -Completed
+        # 异步结束后文件可能尚未落盘（IsBusy=False 但长度为 0），等长度稳定再判定
+        for ($i = 0; $i -lt 30; $i++) {
+            if ((Test-Path $OutputPath) -and (Get-Item $OutputPath).Length -gt 0) { break }
+            Start-Sleep -Milliseconds 500
+        }
         
         if (Test-Path $OutputPath) {
             Write-Host "[✓] 下载完成: $([math]::Round((Get-Item $OutputPath).Length/1MB,1)) MB" -ForegroundColor Green
