@@ -30,8 +30,8 @@ import math
 # dB 换算常数: dB = 20 * log10(ratio)
 DB_SCALE = 20
 
-# fsw 后缀 -> 倍率（用数值乘法，避免 '0.5k' 被字符串替换成 '0.5000' 后截断成 0）
-FSW_SUFFIX = {'k': 1000, 'm': 1000000}
+# 数值后缀 -> 倍率（用数值乘法，避免 '0.5k' 被字符串替换成 '0.5000' 后截断成 0）
+NUM_SUFFIX = {'k': 1000, 'm': 1000000}
 
 # 电感电流纹波系数 (ΔIL / Iout) 与选型余量、输出电容纹波上限
 RIPPLE_RATIO = 0.3    # 30% 纹波
@@ -47,6 +47,17 @@ def _num(text, default, name):
         print(f"[!] {name} 不是合法数字: {text!r}，使用默认值 {default}")
         return default
 
+
+def _num_suffix(text, default, name):
+    """解析带 k/m 倍率后缀的数值（如 '10k' -> 10000）；后缀可链式叠加"""
+    v, mult = text.strip().lower(), 1
+    for suffix in sorted(NUM_SUFFIX, key=len, reverse=True):
+        if v.endswith(suffix):
+            mult *= NUM_SUFFIX[suffix]
+            v = v[: -len(suffix)]
+            break
+    return _num(v, default, name) * mult
+
 # ═════════════════════════════════════════════════
 # 1. 电路元件数据库 (立创商城料号)
 # 注意: 本表为纯数据参考，当前无任何代码读取它（见模块 docstring 说明），
@@ -58,31 +69,31 @@ LCSC_PARTS = {
     "STM32F103C8T6": {"lcsc": "C8329", "pkg": "LQFP-48", "desc": "STM32F103C8T6 ARM Cortex-M3 72MHz"},
     "STM32F407VGT6": {"lcsc": "C8299", "pkg": "LQFP-100", "desc": "STM32F407VGT6 Cortex-M4 168MHz"},
     "TMS320F28027": {"lcsc": "C181138", "pkg": "TQFP-48", "desc": "C2000 Piccolo 32-bit MCU"},
-    
+
     # ── 电源 ──
     "AMS1117-3.3": {"lcsc": "C6186", "pkg": "SOT-223", "desc": "3.3V LDO 1A"},
     "AMS1117-5.0": {"lcsc": "C8361", "pkg": "SOT-223", "desc": "5.0V LDO 1A"},
     "LM2596S-ADJ": {"lcsc": "C16713", "pkg": "TO-263-5", "desc": "Buck DC-DC 3A Adj"},
     "LM5117": {"lcsc": "C965919", "pkg": "HTSSOP-20", "desc": "Buck Controller"},
     "IR2104": {"lcsc": "C51525", "pkg": "DIP-8", "desc": "Half-Bridge Driver"},
-    
+
     # ── 运放比较器 ──
     "LM358": {"lcsc": "C7250", "pkg": "DIP-8/SOP-8", "desc": "Dual Op-Amp"},
     "LMV358": {"lcsc": "C8171", "pkg": "SOP-8", "desc": "Low Voltage Rail-to-Rail Op-Amp"},
     "TLV2372": {"lcsc": "C8944", "pkg": "SOP-8", "desc": "RRIO Op-Amp 3MHz"},
     "LM393": {"lcsc": "C7459", "pkg": "DIP-8/SOP-8", "desc": "Dual Comparator"},
-    
+
     # ── 功率 ──
     "IRF3205": {"lcsc": "C4294", "pkg": "TO-220", "desc": "N-MOS 55V 110A"},
     "IRF5305": {"lcsc": "C12393", "pkg": "TO-220", "desc": "P-MOS 55V 31A"},
     "IRFZ44N": {"lcsc": "C324685", "pkg": "TO-220", "desc": "N-MOS 55V 49A"},
     "L298N": {"lcsc": "C105178", "pkg": "MultiWatt-15", "desc": "Dual H-Bridge"},
-    
+
     # ── 传感器 ──
     "HC-SR04": {"lcsc": "C124758", "pkg": "Module", "desc": "Ultrasonic Module"},
     "TCRT5000": {"lcsc": "C95909", "pkg": "Module", "desc": "IR Reflective Sensor"},
     "MPU6050": {"lcsc": "C8310", "pkg": "QFN-24", "desc": "6-Axis IMU"},
-    
+
     # ── 无源 ──
     "RES_0603": {"lcsc": "C25487", "pkg": "0603", "desc": "Resistor 1%%"},
     "CAP_0603": {"lcsc": "C15850", "pkg": "0603", "desc": "MLCC"},
@@ -166,15 +177,7 @@ def main():
         if a == "--vout": vout = _num(arg, vout, "--vout")
         if a == "--iout": iout = _num(arg, iout, "--iout")
         if a == "--fsw":
-            v = arg.strip().lower()
-            mult = 1
-            # 后缀链式叠加: "1m" -> x1e6；"1km" 之类的怪写法也能顺序累乘
-            for suffix in sorted(FSW_SUFFIX, key=len, reverse=True):
-                if v.endswith(suffix):
-                    mult *= FSW_SUFFIX[suffix]
-                    v = v[: -len(suffix)]
-                    break
-            fsw = int(_num(v, fsw, "--fsw") * mult)
+            fsw = int(_num_suffix(arg, fsw, "--fsw"))
     if cmd == "buck":
         if vin <= 0 or vout <= 0 or iout <= 0 or fsw <= 0:
             print("[!] 参数必须为正数 (--vin/--vout/--iout/--fsw)")
@@ -200,11 +203,13 @@ def main():
         for i, a in enumerate(sys.argv):
             if i + 1 >= len(sys.argv):
                 continue
-            if a == "--r1": r1 = _num(sys.argv[i + 1], r1, "--r1")
-            if a == "--rf": rf = _num(sys.argv[i + 1], rf, "--rf")
+            if a == "--r1": r1 = _num_suffix(sys.argv[i + 1], r1, "--r1")
+            if a == "--rf": rf = _num_suffix(sys.argv[i + 1], rf, "--rf")
         if r1 <= 0 or rf < 0:
             print("[!] 电阻必须为正数 (--r1/--rf)")
             return
+        if rf < r1:  # 同相放大增益恒 >= 1，Rf<R1 时增益 <2，多半是单位写错
+            print(f"[!] 提示: Rf({rf:g}) < R1({r1:g})，增益仅 {1 + rf / r1:.2f}，请确认单位 (k/m)")
         gain = calc_opamp_gain(r1, rf)
         print(f"Op-Amp: R1={r1/1000:.0f}k Rf={rf/1000:.0f}k"
               f" Gain={gain:.1f} ({DB_SCALE*math.log10(gain):.1f}dB)")

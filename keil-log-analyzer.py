@@ -13,19 +13,19 @@ keil-log-analyzer.py — Keil UV4 编译日志自动化解析工具
 用法:
     # 从文件解析
     python keil-log-analyzer.py build.log
-    
+
     # 从标准输入
     UV4.exe -b project.uvprojx -j0 2>&1 | python keil-log-analyzer.py -
-    
+
     # 只看摘要
     python keil-log-analyzer.py build.log --summary
-    
+
     # JSON 输出
     python keil-log-analyzer.py build.log --json
-    
+
     # 与上次对比 (增量分析)
     python keil-log-analyzer.py build.log --diff previous.log
-    
+
     # 持续监控 (tail 模式)
     python keil-log-analyzer.py --watch build.log
 """
@@ -112,10 +112,10 @@ ERROR_CATEGORIES = {
 def categorize_error(msg):
     """对错误消息分类"""
     msg_lower = msg.lower()
-    
+
     if re.search(r'L\d+E', msg):
         return 'linker'
-    
+
     for cat, patterns in ERROR_CATEGORIES.items():
         if isinstance(patterns, str):
             if re.search(patterns, msg_lower):
@@ -138,10 +138,10 @@ class BuildLog:
         self.memory = {}        # code/ro/rw/zi sizes
         self.build_time = ""
         self.project = ""
-        
+
     def parse_line(self, line, line_no=0):
         line_s = line.rstrip('\n\r')
-        
+
         # Summary 必须先判: "0 Error(s), 0 Warning(s)" 形如 "xx Error: ..." 会被 RE_ERROR 误吃
         m = RE_SUMMARY.search(line_s)
         if m:
@@ -150,7 +150,7 @@ class BuildLog:
                 'warnings': int(m.group(2)),
             }
             return
-        
+
         # Try AC6 format first
         m = RE_AC6.match(line_s)
         if m:
@@ -166,7 +166,7 @@ class BuildLog:
                 'category': categorize_error(m.group(5)),
             })
             return
-        
+
         # Try standard Keil format
         m = RE_ERROR.match(line_s)
         if m:
@@ -182,7 +182,7 @@ class BuildLog:
                 'category': categorize_error(f"{m.group(4) or ''} {m.group(5)}"),
             })
             return
-        
+
         # Linker errors
         m = RE_LINKER.match(line_s)
         if m:
@@ -198,7 +198,7 @@ class BuildLog:
                 'category': 'linker',
             })
             return
-        
+
         # Summary 已在上方优先判定
         # Memory info
         m = RE_MEMORY.match(line_s)
@@ -210,7 +210,7 @@ class BuildLog:
                 'zi_data': int(m.group(4)) if m.group(4) else 0,
             }
             return
-        
+
         # Build time
         m = RE_BUILD_TIME.match(line_s)
         if m:
@@ -227,7 +227,7 @@ class BuildLog:
             print(f"[!] 无法读取日志文件 {path}: {e}")
             sys.exit(1)
         return self
-    
+
     def parse_text(self, text):
         """从文本解析"""
         for i, line in enumerate(text.split('\n'), 1):
@@ -237,27 +237,27 @@ class BuildLog:
     @property
     def errors(self):
         return [e for e in self.entries if e['severity'] in ('error', 'fatal')]
-    
+
     @property
     def warnings(self):
         return [e for e in self.entries if e['severity'] == 'warning']
-    
+
     @property
     def error_count(self):
         # 摘要统计全工程、逐行解析可能只捕获部分，取较大值避免"摘要说 0 却列出错误详情"的自相矛盾
         return max(self.summary.get('errors', 0), len(self.errors))
-    
+
     @property
     def warning_count(self):
         return max(self.summary.get('warnings', 0), len(self.warnings))
-    
+
     def by_file(self):
         """按文件分组"""
         groups = defaultdict(list)
         for e in self.errors + self.warnings:
             groups[e['file']].append(e)
         return dict(groups)
-    
+
     def by_category(self):
         """按错误类别统计"""
         return dict(Counter(e['category'] for e in self.errors))
@@ -269,7 +269,7 @@ class BuildLog:
         lines.append(f"Keil Build Analysis  |  {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
         lines.append("=" * 60)
         lines.append("")
-        
+
         # Summary
         lines.append(f"📊 Summary:  {self.error_count} Error(s), {self.warning_count} Warning(s)")
         if self.build_time:
@@ -281,11 +281,11 @@ class BuildLog:
             lines.append(
                 f"💾 Flash: {flash} B  |  RAM: {ram} B  |  Total: {flash + ram} B")
         lines.append("")
-        
+
         if not self.errors and not self.warnings:
             lines.append("✅ Build successful! No errors, no warnings.")
             return '\n'.join(lines)
-        
+
         # Errors by category
         if self.errors:
             cat_counts = self.by_category()
@@ -293,7 +293,7 @@ class BuildLog:
             for cat, cnt in sorted(cat_counts.items(), key=lambda x: -x[1]):
                 lines.append(f"   {cat}: {cnt}")
             lines.append("")
-        
+
         # Error details
         if self.errors:
             lines.append("─" * 60)
@@ -307,7 +307,7 @@ class BuildLog:
             if len(self.errors) > 30:
                 lines.append(f"  ... and {len(self.errors) - 30} more errors")
             lines.append("")
-        
+
         # Warning details
         if self.warnings:
             lines.append("─" * 60)
@@ -319,7 +319,7 @@ class BuildLog:
             if len(self.warnings) > 20:
                 lines.append(f"  ... and {len(self.warnings) - 20} more warnings")
             lines.append("")
-        
+
         # Most common errors
         if self.errors:
             common = Counter(e['message'] for e in self.errors).most_common(5)
@@ -327,10 +327,10 @@ class BuildLog:
             for msg, cnt in common:
                 lines.append(f"   [{cnt}x] {msg[:80]}")
             lines.append("")
-        
+
         lines.append("=" * 60)
         return '\n'.join(lines)
-    
+
     def report_json(self):
         """生成 JSON 报告"""
         return json.dumps({
@@ -366,14 +366,14 @@ def diff_logs(old_path, new_path):
     """比较两次编译的差异"""
     old = BuildLog().parse_file(old_path)
     new = BuildLog().parse_file(new_path)
-    
+
     old_errors = {(e['file'], e['line'], e['message']) for e in old.errors}
     new_errors = {(e['file'], e['line'], e['message']) for e in new.errors}
-    
+
     fixed = old_errors - new_errors
     added = new_errors - old_errors
     same = old_errors & new_errors
-    
+
     lines = []
     lines.append("=" * 60)
     lines.append("Build Diff Report")
@@ -381,20 +381,20 @@ def diff_logs(old_path, new_path):
         f"  Old: {old.error_count}E/{old.warning_count}W -> "
         f"New: {new.error_count}E/{new.warning_count}W")
     lines.append("=" * 60)
-    
+
     if fixed:
         lines.append(f"\n✅ Fixed ({len(fixed)}):")
         for f in sorted(fixed)[:15]:
             lines.append(f"  ✗ {f[0]}:{f[1]}  {f[2][:80]}")
-    
+
     if added:
         lines.append(f"\n❌ New ({len(added)}):")
         for a in sorted(added)[:15]:
             lines.append(f"  + {a[0]}:{a[1]}  {a[2][:80]}")
-    
+
     if not fixed and not added:
         lines.append("\n  No change in error set.")
-    
+
     return '\n'.join(lines)
 
 
@@ -428,13 +428,13 @@ def watch_log(path):
                     f.seek(last_size)
                     new_lines = f.readlines()
                     last_size = f.tell()
-                
+
                 for line in new_lines:
                     log.parse_line(line)
                     # Print real-time errors
                     if 'error:' in line.lower():
                         print(f"  [{datetime.now():%H:%M:%S}] {line.rstrip()}", flush=True)
-                
+
                 time.sleep(0.5)
             except FileNotFoundError:
                 time.sleep(1)
@@ -452,7 +452,7 @@ def main():
     if "--help" in sys.argv or "-h" in sys.argv:
         print(__doc__)
         return
-    
+
     if "--watch" in sys.argv:
         idx = sys.argv.index("--watch") + 1
         if idx < len(sys.argv):
@@ -461,10 +461,10 @@ def main():
             print("[!] --watch 需要一个日志文件路径")
             print("    用法: python keil-log-analyzer.py --watch build.log")
         return
-    
+
     # 取日志源 (文件 或 stdin)
     log_sources = [a for a in sys.argv[1:] if not a.startswith('--')]
-    
+
     # 差异比较：需要两个日志文件
     if "--diff" in sys.argv:
         idx = sys.argv.index("--diff") + 1
@@ -478,14 +478,14 @@ def main():
             return
         print(diff_logs(diff_target, others[0]))
         return
-    
+
     if not log_sources:
         # Read from stdin
         text = sys.stdin.read()
         log = BuildLog().parse_text(text)
     else:
         log = BuildLog().parse_file(log_sources[0])
-    
+
     # 输出
     if "--json" in sys.argv:
         print(log.report_json())
@@ -499,7 +499,7 @@ def main():
                   f"RW: {m['rw_data']}B  ZI: {m['zi_data']}B")
     else:
         print(log.report_text())
-    
+
     # 退出码
     if log.error_count > 0:
         sys.exit(1)

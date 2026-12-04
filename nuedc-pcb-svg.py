@@ -133,38 +133,38 @@ def _load_pcb_gen():
 def gen_buck_schematic(vin, vout, iout, fsw, output_path):
     """Generate full Buck converter schematic SVG"""
     params = _load_pcb_gen().calc_buck(vin, vout, iout, fsw)
-    
+
     svg = svg_header('Buck Converter: %dV → %dV @ %dA (%gkHz)' % (vin, vout, iout, fsw / 1000))
 
     # 输入滤波部分
     svg += vcc_label(80, 80, '%dV' % vin)
     svg += cap_sym(80, 120, 'Cin', '%duF' % int(params['cout_min_uf']*3))
     svg += gnd_sym(80, 180)
-    
+
     # MOSFET + PWM driver
     svg += ic_box(200, 100, 120, 80, 'IR2104\nDriver',
                   pins_left=[('VCC',20),('HIN',40),('LIN',60)],
                   pins_right=[('HO',20),('VS',40),('LO',60)])
     svg += wire(80, 130, 180, 120)
     svg += dot(80, 130)
-    
+
     # Output inductor
     svg += inductor_sym(400, 130, 'L1', '%duH' % params['l_uh'])
-    
+
     # Freewheeling diode
     svg += diode_sym(300, 300, 'D1', 'SS34')
     svg += gnd_sym(300, 370)
-    
+
     # Output cap
     svg += cap_sym(500, 220, 'Cout', '%duF' % int(params['cout_min_uf']))
     svg += gnd_sym(500, 320)
     svg += net_label(500, 165, 'VOUT=%dV' % vout)
-    
+
     # Feedback divider
     svg += res_sym(400, 450, 'R1', '10k')
     svg += gnd_sym(400, 520)
     svg += res_sym(500, 450, 'R2', '47k')
-    
+
     # Parameters table
     table_y = 570
     svg += ('<rect x="50" y="%d" width="900" height="90" rx="5" fill="#f5f5f5"'
@@ -174,7 +174,7 @@ def gen_buck_schematic(vin, vout, iout, fsw, output_path):
     for k, v in params.items():
         svg += '<text x="60" y="%d" font-size="10" fill="#555">%s: %s</text>' % (y, k, str(v))
         y += 16
-    
+
     svg += svg_footer()
     try:
         with open(output_path, 'w', encoding='utf-8') as f:
@@ -188,26 +188,26 @@ def gen_buck_schematic(vin, vout, iout, fsw, output_path):
 def gen_boost_schematic(vin, vout, iout, fsw, output_path):
     """Generate full Boost converter schematic SVG"""
     params = _load_pcb_gen().calc_boost(vin, vout, iout, fsw)
-    
+
     svg = svg_header('Boost Converter: %dV → %dV @ %dA (%gkHz)' % (vin, vout, iout, fsw / 1000))
-    
+
     # Input
     svg += vcc_label(80, 80, '%dV' % vin)
     svg += cap_sym(80, 120, 'Cin', '%duF' % int(params['cout_min_uf']*3))
     svg += gnd_sym(80, 180)
-    
+
     # Inductor
     svg += inductor_sym(200, 130, 'L1', '%duH' % params['l_uh'])
-    
+
     # MOSFET + diode
     svg += diode_sym(350, 130, 'D1', 'SS34')
     svg += cap_sym(500, 220, 'Cout', '%duF' % int(params['cout_min_uf']))
     svg += gnd_sym(500, 320)
     svg += net_label(500, 165, 'VOUT=%dV' % vout)
-    
+
     # GND
     svg += gnd_sym(300, 350)
-    
+
     svg += svg_footer()
     try:
         with open(output_path, 'w', encoding='utf-8') as f:

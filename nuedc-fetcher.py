@@ -119,12 +119,12 @@ def export_problem_template(problem_id: str) -> str:
     problem = get_problem_detail(problem_id)
     if not problem:
         return f"未找到赛题: {problem_id}"
-    
+
     parts = problem_id.split("-")
     if len(parts) < 2:
         return f"赛题编号格式无效: {problem_id} (应为 年份-题号, 如 2025-A)"
     year, letter = parts[0], parts[1]
-    
+
     template = f"""
 ╔══════════════════════════════════════════════════════════╗
 ║  {year}年 {problem['category']} — {letter}题：{problem['title']}         ║
@@ -158,7 +158,7 @@ def export_problem_template(problem_id: str) -> str:
 
    主控芯片: [TODO]
    系统框图:
-   
+
    ┌─────────┐    ┌──────────┐    ┌─────────┐
    │ [模块1] │───→│ [模块2]  │───→│ MCU    │
    └─────────┘    └──────────┘    └───┬─────┘
@@ -210,11 +210,11 @@ def main():
     if len(sys.argv) < 2 or "--help" in sys.argv or "-h" in sys.argv:
         print(__doc__)
         return
-    
+
     if "--list-years" in sys.argv:
         list_years()
         return
-    
+
     if "--year" in sys.argv:
         idx = sys.argv.index("--year") + 1
         # 缺参数时原先静默退出且返回码 0，改为明确提示
@@ -230,14 +230,14 @@ def main():
             print("-" * 60)
             for p in problems:
                 print(f"{p['id']:<12} {p['title']:<35} {p['category']:<12}")
-            
+
             if "--json" in sys.argv:
                 print("\n--- JSON ---")
                 print(json.dumps(problems, ensure_ascii=False, indent=2))
         else:
             print(f"未找到 {year} 年的数据 (可用 --list-years 查看可用年份)")
         return
-    
+
     if "--problem" in sys.argv:
         idx = sys.argv.index("--problem") + 1
         # 缺参数时原先静默退出且返回码 0，改为明确提示
@@ -256,11 +256,11 @@ def main():
         else:
             print(export_problem_template(pid))
         return
-    
+
     if "--update-db" in sys.argv:
         update_from_website()
         return
-    
+
     print(f"未知参数: {' '.join(sys.argv[1:])}")
     print("使用 --help 查看帮助")
 
