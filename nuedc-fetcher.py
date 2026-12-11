@@ -234,6 +234,10 @@ def main():
             if "--json" in sys.argv:
                 print("\n--- JSON ---")
                 print(json.dumps(problems, ensure_ascii=False, indent=2))
+        elif year in PROBLEMS_DB:
+            # 年份已收录但明细未录入（如 2023 仅占位），避免与 --list-years 结果自相矛盾
+            print(f"{year}年已收录，赛题明细尚未录入: {PROBLEMS_DB[year].get('title', '')}")
+            print("    可用 --list-years 查看已收录年份，明细请参考培训网 PDF")
         else:
             print(f"未找到 {year} 年的数据 (可用 --list-years 查看可用年份)")
         return

@@ -49,7 +49,7 @@ def _num(text, default, name):
 
 
 def _num_suffix(text, default, name):
-    """解析带 k/m 倍率后缀的数值（如 '10k' -> 10000）；后缀可链式叠加"""
+    """解析带 k/m 倍率后缀的数值（如 '10k' -> 10000）；仅识别末尾单个后缀"""
     v, mult = text.strip().lower(), 1
     for suffix in sorted(NUM_SUFFIX, key=len, reverse=True):
         if v.endswith(suffix):
