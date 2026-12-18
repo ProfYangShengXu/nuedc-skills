@@ -455,7 +455,8 @@ def main():
 
     if "--watch" in sys.argv:
         idx = sys.argv.index("--watch") + 1
-        if idx < len(sys.argv):
+        # 后面跟的若是另一个 flag（如 --watch --json），原实现会把它当路径而静默死循环
+        if idx < len(sys.argv) and not sys.argv[idx].startswith("--"):
             watch_log(sys.argv[idx])
         else:
             print("[!] --watch 需要一个日志文件路径")
@@ -471,8 +472,9 @@ def main():
         # log_sources 会把 --diff 后面的文件名也算进来，故这里排除该值再判断是否只有一个源
         diff_target = sys.argv[idx] if idx < len(sys.argv) else None
         others = [s for s in log_sources if s != diff_target]
-        # 只给了一个文件时会把该文件与自身对比并输出"无变化"，具有误导性
-        if not diff_target or len(others) != 1:
+        # 只给了一个文件时会把该文件与自身对比并输出"无变化"，具有误导性；
+        # diff_target 若以 -- 开头说明是 flag 被误当成路径（如 --diff --json）
+        if not diff_target or diff_target.startswith("--") or len(others) != 1:
             print("[!] --diff 需要两个日志文件")
             print("    用法: python keil-log-analyzer.py build.log --diff previous.log")
             return
