@@ -42,8 +42,12 @@ if (-not $InstallerReady) {
             Start-Sleep -Milliseconds 500
         }
         
-        if (Test-Path $OutputPath) {
+        $InstallerReady = (Test-Path $OutputPath) -and ((Get-Item $OutputPath).Length -gt 0)
+        if ($InstallerReady) {
             Write-Host "[✓] 下载完成: $([math]::Round((Get-Item $OutputPath).Length/1MB,1)) MB" -ForegroundColor Green
+        }
+        else {
+            Write-Host "[!] 下载未生成有效安装包，请按提示手动下载" -ForegroundColor Red
         }
     }
     catch {
@@ -58,7 +62,7 @@ else {
 }
 
 # Step 2: Install
-if (Test-Path $OutputPath) {
+if ((Test-Path $OutputPath) -and ((Get-Item $OutputPath).Length -gt 0)) {
     Write-Host ""
     Write-Host "[2/3] 启动 KiCad 安装程序..." -ForegroundColor Yellow
     Write-Host "     ⚠ 安装过程中请按向导操作:"

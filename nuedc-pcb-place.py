@@ -78,7 +78,7 @@ def gen_layout_svg(topo, out_path):
     svg.append(
         f'<rect x="{ORIGIN_X}" y="{ORIGIN_Y}" width="{BW}" height="{BH}" rx="5" fill="#e8f5e9"'
         f' stroke="#2e7d32" stroke-width="2" stroke-dasharray="8,4"/>')
-    for i, (ref, part, nx, ny, rot) in enumerate(p["parts"]):
+    for i, (ref, part, nx, ny, _) in enumerate(p["parts"]):
         cx = ORIGIN_X + int(nx * BW)
         cy = ORIGIN_Y + int(ny * BH)
         c = PART_COLORS[i % len(PART_COLORS)]
@@ -171,8 +171,12 @@ if __name__ == "__main__":
     except OSError as e:
         print(f"[!] 无法创建输出目录 {OUT}: {e}")
         sys.exit(1)
-    gen_layout_svg(topo, OUT / f"layout_{topo}.svg")
-    print(f"[OK] Layout SVG: wiring-diagrams/layout_{topo}.svg")
+    if gen_layout_svg(topo, OUT / f"layout_{topo}.svg"):
+        print(f"[OK] Layout SVG: wiring-diagrams/layout_{topo}.svg")
+    else:
+        sys.exit(1)
     if "--kicad-script" in sys.argv:
-        gen_kicad_script(topo, OUT / f"kicad_auto_{topo}.py")
-        print(f"[OK] KiCad script: wiring-diagrams/kicad_auto_{topo}.py")
+        if gen_kicad_script(topo, OUT / f"kicad_auto_{topo}.py"):
+            print(f"[OK] KiCad script: wiring-diagrams/kicad_auto_{topo}.py")
+        else:
+            sys.exit(1)

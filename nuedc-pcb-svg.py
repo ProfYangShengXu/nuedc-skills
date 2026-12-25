@@ -225,6 +225,9 @@ if __name__ == '__main__':
     except OSError as e:
         print(f"[!] 无法创建输出目录: {e}")
         raise SystemExit(1)
-    gen_buck_schematic(12, 3.3, 2, 500000, 'wiring-diagrams/buck_12to3v3.svg')
-    gen_boost_schematic(5, 12, 1, 400000, 'wiring-diagrams/boost_5to12.svg')
-    print('[OK] Generated Buck + Boost schematics in wiring-diagrams/')
+    buck_ok = gen_buck_schematic(12, 3.3, 2, 500000, 'wiring-diagrams/buck_12to3v3.svg')
+    boost_ok = gen_boost_schematic(5, 12, 1, 400000, 'wiring-diagrams/boost_5to12.svg')
+    if buck_ok and boost_ok:
+        print('[OK] Generated Buck + Boost schematics in wiring-diagrams/')
+    else:
+        raise SystemExit(1)

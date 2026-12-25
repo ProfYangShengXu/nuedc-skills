@@ -170,6 +170,10 @@ def main():
     DEFAULT_R1, DEFAULT_RF = 10000, 100000
     vin, vout, iout, fsw = DEFAULT_VIN, DEFAULT_VOUT, DEFAULT_IOUT, DEFAULT_FSW
     for i, a in enumerate(sys.argv):
+        if a in ("--vin", "--vout", "--iout", "--fsw") and (
+                i + 1 >= len(sys.argv) or sys.argv[i + 1].startswith("--")):
+            print(f"[!] {a} 缺少参数")
+            return
         if i + 1 >= len(sys.argv):
             continue
         arg = sys.argv[i + 1]
@@ -201,6 +205,10 @@ def main():
     elif cmd == "opamp":
         r1, rf = DEFAULT_R1, DEFAULT_RF
         for i, a in enumerate(sys.argv):
+            if a in ("--r1", "--rf") and (
+                    i + 1 >= len(sys.argv) or sys.argv[i + 1].startswith("--")):
+                print(f"[!] {a} 缺少参数")
+                return
             if i + 1 >= len(sys.argv):
                 continue
             if a == "--r1": r1 = _num_suffix(sys.argv[i + 1], r1, "--r1")

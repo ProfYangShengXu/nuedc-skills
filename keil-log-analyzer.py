@@ -372,7 +372,6 @@ def diff_logs(old_path, new_path):
 
     fixed = old_errors - new_errors
     added = new_errors - old_errors
-    same = old_errors & new_errors
 
     lines = []
     lines.append("=" * 60)
@@ -438,6 +437,10 @@ def watch_log(path):
                 time.sleep(0.5)
             except FileNotFoundError:
                 time.sleep(1)
+            except OSError as e:
+                # 目录路径或无读权限等错误不能静默重试，直接给出明确提示
+                print(f"[!] 无法读取日志 {path}: {e}", flush=True)
+                sys.exit(1)
     except KeyboardInterrupt:
         print("\n\nFinal Report:")
         print(log.report_text())

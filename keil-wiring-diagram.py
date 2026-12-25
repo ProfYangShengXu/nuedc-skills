@@ -549,16 +549,6 @@ def draw_peripheral(svg, ptype, pin, x, y, lang="zh"):
 # 5. 调试模式渲染器
 # ═══════════════════════════════════════════════
 
-DEBUGGER_PINS = {
-    "stlink": {"SWCLK": "SWCLK", "SWDIO": "SWDIO", "GND": "GND", "3.3V": "3.3V"},
-    "jlink_swd": {"SWCLK": "SWCLK", "SWDIO": "SWDIO", "GND": "GND", "3.3V": "3.3V"},
-    "jlink_jtag": {
-        "TMS": "TMS", "TCK": "TCK", "TDI": "TDI", "TDO": "TDO",
-        "nTRST": "nTRST", "GND": "GND", "3.3V": "3.3V",
-    },
-    "ulink": {"SWCLK": "SWCLK", "SWDIO": "SWDIO", "GND": "GND", "3.3V": "3.3V"},
-}
-
 def draw_debug_wiring(svg, mcu_info, debug_mode, x, y, lang):
     """绘制调试器接线"""
     t = T[lang]
@@ -615,8 +605,6 @@ def draw_debug_wiring(svg, mcu_info, debug_mode, x, y, lang):
 
     # 目标板区域
     target_h = max(dbg_h, 80 + len(wire_pins) * 28)
-    wire_colors = [c for (_, _, c) in wire_pins]
-    wire_labels = [f"{s} ({p})" for (s, p, _) in wire_pins]
 
     svg += f'''
     <rect x="{target_x}" y="{target_y}" width="200" height="{target_h}" rx="10"
